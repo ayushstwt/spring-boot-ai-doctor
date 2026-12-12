@@ -2,7 +2,10 @@ package io.github.ayushstwt.aidoctor.autoconfigure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.ayushstwt.aidoctor.core.AiExplainer;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.diagnostics.FailureAnalyzer;
@@ -57,6 +60,78 @@ class AiDoctorFailureAnalyzerTest {
     }
 
     @Test
+    void appendsAiExplanation(CapturedOutput output) {
+        assertThat(analyzer(aiEnabled(), report -> Optional.of("Try this fix.")).analyze(failure)).isNull();
+        assertThat(output).contains(HEADER).contains("AI explanation").contains("Try this fix.");
+    }
+
+    @Test
+    void logsReportWhenExplanationIsEmpty(CapturedOutput output) {
+        assertThat(analyzer(aiEnabled(), report -> Optional.empty()).analyze(failure)).isNull();
+        assertThat(output).contains(HEADER).doesNotContain("AI explanation (");
+    }
+
+    @Test
+    void logsReportWhenExplainerThrows(CapturedOutput output) {
+        AiExplainer failing = report -> {
+            throw new IllegalStateException("boom");
+        };
+
+        assertThat(analyzer(aiEnabled(), failing).analyze(failure)).isNull();
+        assertThat(output).contains(HEADER).containsOnlyOnce("no AI explanation").doesNotContain("boom");
+    }
+
+    @Test
+    void logsReportWhenExplainerIsTooSlow(CapturedOutput output) {
+        AiExplainer slow = report -> {
+            try {
+                Thread.sleep(60_000);
+            }
+            catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            return Optional.of("too late");
+        };
+        MockEnvironment environment = aiEnabled().withProperty("ai-doctor.ai.timeout", "100ms");
+
+        assertThat(analyzer(environment, slow).analyze(failure)).isNull();
+        assertThat(output).contains(HEADER).contains("no answer within 100 ms").doesNotContain("too late");
+    }
+
+    @Test
+    void doesNotUseAiByDefault(CapturedOutput output) {
+        List<AiSettings> requested = new ArrayList<>();
+        MockEnvironment environment = new MockEnvironment().withProperty("ai-doctor.ai.api-key", "key");
+
+        recording(environment, requested).analyze(failure);
+        recording(null, requested).analyze(failure);
+
+        assertThat(requested).isEmpty();
+        assertThat(output).contains(HEADER).doesNotContain("no AI explanation");
+    }
+
+    @Test
+    void warnsOnceWhenApiKeyIsMissing(CapturedOutput output) {
+        List<AiSettings> requested = new ArrayList<>();
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("ai-doctor.ai.enabled", "true")
+                .withProperty("ai-doctor.ai.api-key", " ");
+
+        recording(environment, requested).analyze(failure);
+
+        assertThat(requested).isEmpty();
+        assertThat(output).contains(HEADER).containsOnlyOnce("ai-doctor.ai.api-key is not set");
+    }
+
+    @Test
+    void logsReportWhenAiSettingIsInvalid(CapturedOutput output) {
+        MockEnvironment environment = aiEnabled().withProperty("ai-doctor.ai.timeout", "soon");
+
+        assertThat(analyzer(environment, report -> Optional.of("unused")).analyze(failure)).isNull();
+        assertThat(output).contains(HEADER).containsOnlyOnce("no AI explanation");
+    }
+
+    @Test
     void isRegisteredInSpringFactories() {
         ArgumentResolver resolver = ArgumentResolver.of(Environment.class, new MockEnvironment());
 
@@ -66,6 +141,23 @@ class AiDoctorFailureAnalyzerTest {
     @Test
     void canBeCreatedWithoutApplicationContext() {
         assertThat(load(null)).hasAtLeastOneElementOfType(AiDoctorFailureAnalyzer.class);
+    }
+
+    private static MockEnvironment aiEnabled() {
+        return new MockEnvironment()
+                .withProperty("ai-doctor.ai.enabled", "true")
+                .withProperty("ai-doctor.ai.api-key", "key");
+    }
+
+    private static AiDoctorFailureAnalyzer analyzer(Environment environment, AiExplainer explainer) {
+        return new AiDoctorFailureAnalyzer(environment, settings -> Optional.of(explainer));
+    }
+
+    private static AiDoctorFailureAnalyzer recording(Environment environment, List<AiSettings> requested) {
+        return new AiDoctorFailureAnalyzer(environment, settings -> {
+            requested.add(settings);
+            return Optional.empty();
+        });
     }
 
     private List<FailureAnalyzer> load(ArgumentResolver resolver) {

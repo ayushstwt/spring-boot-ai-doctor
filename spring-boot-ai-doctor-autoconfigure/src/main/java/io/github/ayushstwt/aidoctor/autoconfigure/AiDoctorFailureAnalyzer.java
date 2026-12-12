@@ -1,7 +1,11 @@
 package io.github.ayushstwt.aidoctor.autoconfigure;
 
+import io.github.ayushstwt.aidoctor.core.AiExplainer;
+import io.github.ayushstwt.aidoctor.core.FailureReport;
 import io.github.ayushstwt.aidoctor.core.FailureReportFactory;
 import io.github.ayushstwt.aidoctor.core.FailureReportFormatter;
+import java.util.Optional;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.diagnostics.AbstractFailureAnalyzer;
@@ -11,7 +15,8 @@ import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
 
 /**
- * Logs an AI Doctor report for every startup failure.
+ * Logs an AI Doctor report for every startup failure, with an AI explanation if
+ * {@code ai-doctor.ai.enabled} is {@code true}.
  *
  * <p>This analyzer only observes: it always returns {@code null}, so that the other
  * failure analyzers still produce their normal output.
@@ -32,6 +37,8 @@ public class AiDoctorFailureAnalyzer extends AbstractFailureAnalyzer<Throwable> 
 
     private final Environment environment;
 
+    private final Function<AiSettings, Optional<AiExplainer>> explainerFactory;
+
     /**
      * Spring Boot 3 hands the environment to failure analyzers through the constructor
      * only, it does not call {@code Aware} callbacks.
@@ -40,14 +47,20 @@ public class AiDoctorFailureAnalyzer extends AbstractFailureAnalyzer<Throwable> 
      *                    failed before the application context was created
      */
     public AiDoctorFailureAnalyzer(Environment environment) {
+        this(environment, AiExplainers::create);
+    }
+
+    AiDoctorFailureAnalyzer(Environment environment, Function<AiSettings, Optional<AiExplainer>> explainerFactory) {
         this.environment = environment;
+        this.explainerFactory = explainerFactory;
     }
 
     @Override
     protected FailureAnalysis analyze(Throwable rootFailure, Throwable cause) {
         try {
             if (isEnabled()) {
-                log.warn("\n{}", formatter.format(reportFactory.create(rootFailure)));
+                FailureReport report = reportFactory.create(rootFailure);
+                log.warn("\n{}", formatter.format(report, explain(report)));
             }
         }
         catch (Throwable ex) {
@@ -55,6 +68,28 @@ public class AiDoctorFailureAnalyzer extends AbstractFailureAnalyzer<Throwable> 
             log.debug("AI Doctor could not report the startup failure", ex);
         }
         return null;
+    }
+
+    /** Never throws, so that the report is logged whatever happens here. */
+    private Optional<String> explain(FailureReport report) {
+        try {
+            // Without an environment there is no configuration, so AI stays off
+            if (environment == null || !AiSettings.isEnabled(environment)) {
+                return Optional.empty();
+            }
+            AiSettings settings = AiSettings.from(environment);
+            if (settings.apiKey().isEmpty()) {
+                log.warn("AI Doctor: no AI explanation, ai-doctor.ai.api-key is not set");
+                return Optional.empty();
+            }
+            return explainerFactory.apply(settings).flatMap(
+                    explainer -> new TimeLimitedAiExplainer(explainer, settings.timeout()).explain(report));
+        }
+        catch (Throwable ex) {
+            // The message is left out, it can repeat a configured value
+            log.warn("AI Doctor: no AI explanation, {}", TimeLimitedAiExplainer.describe(ex));
+            return Optional.empty();
+        }
     }
 
     private boolean isEnabled() {
