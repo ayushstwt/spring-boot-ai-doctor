@@ -2,11 +2,14 @@
 
 A Spring Boot starter that helps you diagnose applications that fail to start.
 
+**Status:** v0.2.0. AI explanations are experimental.
+
 ## What it does
 
 When your application fails to start, AI Doctor captures the failure and logs a structured
 report: the exception, its root cause, the cause chain and a trimmed stack trace of the root cause.
-Optionally, an AI model adds an explanation and steps to fix the problem.
+Optionally, an AI model adds an explanation and steps to fix the problem, through Spring AI's
+OpenAI-compatible client. Secrets are masked on a best-effort basis before anything is sent.
 
 - **AI is off by default.** Nothing is sent anywhere unless you turn it on.
 - **Startup failures only.** Errors that happen after the application has started are not captured.
@@ -37,7 +40,7 @@ Then add the starter to your application:
 <dependency>
     <groupId>io.github.ayushstwt</groupId>
     <artifactId>spring-boot-ai-doctor-starter</artifactId>
-    <version>0.2.0-SNAPSHOT</version>
+    <version>0.2.0</version>
 </dependency>
 ```
 
@@ -126,7 +129,7 @@ From the repository root:
 
 ```bash
 ./mvnw clean package
-java -jar spring-boot-ai-doctor-samples/basic-sample/target/basic-sample-0.2.0-SNAPSHOT.jar --spring.profiles.active=broken
+java -jar spring-boot-ai-doctor-samples/basic-sample/target/basic-sample-0.2.0.jar --spring.profiles.active=broken
 ```
 
 On Windows, use `.\mvnw clean package`. Without the profile, the sample starts normally.
@@ -144,13 +147,13 @@ environment variable `AI_DOCTOR_LIVE_TESTS` is `true` and `GROQ_API_KEY` is set.
 
 ## Roadmap
 
-| Version | Planned                          |
-|---------|----------------------------------|
-| v0.2.0  | AI explanations with Spring AI   |
-| v0.3.0  | Better masking, custom prompts   |
-| v0.4.0  | Actuator endpoint                |
-| v0.5.0  | Providers and caching            |
-| v1.0.0  | Documentation and Maven Central  |
+| Version | Scope                            | Status   |
+|---------|----------------------------------|----------|
+| v0.2.0  | AI explanations with Spring AI   | Released |
+| v0.3.0  | Better masking, custom prompts   | Planned  |
+| v0.4.0  | Actuator endpoint                | Planned  |
+| v0.5.0  | Providers and caching            | Planned  |
+| v1.0.0  | Documentation and Maven Central  | Planned  |
 
 ## License
 

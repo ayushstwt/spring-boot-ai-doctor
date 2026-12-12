@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
 ### Added
 
 - Optional AI explanation of startup failures through Spring AI's OpenAI-compatible client, with
@@ -33,5 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Registration of the analyzer through `META-INF/spring.factories`.
 - `basic-sample` application with a `broken` profile that demonstrates a startup failure.
 
-[Unreleased]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/releases/tag/v0.1.0
