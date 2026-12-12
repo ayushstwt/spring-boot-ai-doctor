@@ -2,6 +2,8 @@ package io.github.ayushstwt.aidoctor.core;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * Renders a {@link FailureReport} as a readable multi-line text block.
@@ -12,8 +14,21 @@ public final class FailureReportFormatter {
 
     private static final String SEPARATOR = "=".repeat(60);
 
+    static final String AI_HEADER = "AI explanation (experimental, verify before applying):";
+
+    /** Everything that could drive a terminal, keeping tabs and line breaks. */
+    private static final Pattern CONTROL_CHARACTERS = Pattern.compile("[\\p{Cc}&&[^\t\r\n]]");
+
     public String format(FailureReport report) {
+        return format(report, Optional.empty());
+    }
+
+    /**
+     * @param explanation AI explanation to append, if there is one
+     */
+    public String format(FailureReport report, Optional<String> explanation) {
         Objects.requireNonNull(report, "report");
+        Objects.requireNonNull(explanation, "explanation");
 
         StringBuilder text = new StringBuilder();
         text.append(SEPARATOR).append('\n')
@@ -30,8 +45,13 @@ public final class FailureReportFormatter {
         }
 
         text.append("Root cause stack trace:").append('\n')
-                .append("  ").append(indent(report.trimmedStackTrace(), 2)).append('\n')
-                .append(SEPARATOR);
+                .append("  ").append(indent(report.trimmedStackTrace(), 2)).append('\n');
+
+        explanation.ifPresent(answer -> text.append(AI_HEADER).append('\n')
+                .append("  ").append(indent(CONTROL_CHARACTERS.matcher(answer.strip()).replaceAll(""), 2))
+                .append('\n'));
+
+        text.append(SEPARATOR);
         return text.toString();
     }
 
