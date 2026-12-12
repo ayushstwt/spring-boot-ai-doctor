@@ -1,0 +1,5 @@
+# Failure analyzers run when the application context could not be started, so they cannot be
+# beans or auto-configurations. Spring Boot finds them with SpringFactoriesLoader, which reads
+# this file and ignores META-INF/spring/...AutoConfiguration.imports.
+org.springframework.boot.diagnostics.FailureAnalyzer=\
+io.github.ayushstwt.aidoctor.autoconfigure.AiDoctorFailureAnalyzer
