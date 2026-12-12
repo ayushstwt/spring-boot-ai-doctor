@@ -3,6 +3,7 @@ package io.github.ayushstwt.aidoctor.core;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class FailureReportFormatterTest {
@@ -26,6 +27,26 @@ class FailureReportFormatterTest {
                 .contains("  1. example.OuterException: outer\n")
                 .contains("  2. example.InnerException: something is missing\n")
                 .contains("  \tat example.Type.method(Type.java:1)");
+    }
+
+    @Test
+    void appendsAiExplanation() {
+        FailureReport report = new FailureReport("A", "B", "message", List.of(), "trace");
+
+        String text = formatter.format(report, Optional.of("\nFirst line\n\u001b[31mSecond line\n"));
+
+        assertThat(text)
+                .contains(FailureReportFormatter.AI_HEADER + "\n  First line\n  [31mSecond line\n=====")
+                .doesNotContain("\u001b");
+    }
+
+    @Test
+    void omitsAiSectionWithoutExplanation() {
+        FailureReport report = new FailureReport("A", "B", "message", List.of(), "trace");
+
+        assertThat(formatter.format(report, Optional.empty()))
+                .isEqualTo(formatter.format(report))
+                .doesNotContain(FailureReportFormatter.AI_HEADER);
     }
 
     @Test
