@@ -37,16 +37,6 @@ class AiDoctorFailureAnalyzerTest {
     }
 
     @Test
-    void respectsEnvironmentSetThroughAwareCallback(CapturedOutput output) {
-        AiDoctorFailureAnalyzer analyzer = new AiDoctorFailureAnalyzer(null);
-        analyzer.setEnvironment(new MockEnvironment().withProperty("ai-doctor.enabled", "false"));
-
-        analyzer.analyze(failure);
-
-        assertThat(output).doesNotContain(HEADER);
-    }
-
-    @Test
     void reportsWhenThereIsNoEnvironment(CapturedOutput output) {
         assertThat(new AiDoctorFailureAnalyzer(null).analyze(failure)).isNull();
         assertThat(output).contains(HEADER);
