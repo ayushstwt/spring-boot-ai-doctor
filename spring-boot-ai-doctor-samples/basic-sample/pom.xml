@@ -19,6 +19,11 @@
             <groupId>io.github.ayushstwt</groupId>
             <artifactId>spring-boot-ai-doctor-starter</artifactId>
         </dependency>
+        <!-- Only needed for AI explanations, see application.properties -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-openai</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
