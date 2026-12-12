@@ -6,7 +6,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.diagnostics.AbstractFailureAnalyzer;
 import org.springframework.boot.diagnostics.FailureAnalysis;
-import org.springframework.context.EnvironmentAware;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
@@ -21,7 +20,7 @@ import org.springframework.core.env.Environment;
  * from the entry in {@code META-INF/spring.factories}.
  */
 @Order(Ordered.HIGHEST_PRECEDENCE)
-public class AiDoctorFailureAnalyzer extends AbstractFailureAnalyzer<Throwable> implements EnvironmentAware {
+public class AiDoctorFailureAnalyzer extends AbstractFailureAnalyzer<Throwable> {
 
     static final String ENABLED_PROPERTY = "ai-doctor.enabled";
 
@@ -31,21 +30,16 @@ public class AiDoctorFailureAnalyzer extends AbstractFailureAnalyzer<Throwable> 
 
     private final FailureReportFormatter formatter = new FailureReportFormatter();
 
-    private Environment environment;
+    private final Environment environment;
 
     /**
      * Spring Boot 3 hands the environment to failure analyzers through the constructor
-     * only, it does not call {@link EnvironmentAware}.
+     * only, it does not call {@code Aware} callbacks.
      *
      * @param environment the application environment, or {@code null} when startup
      *                    failed before the application context was created
      */
     public AiDoctorFailureAnalyzer(Environment environment) {
-        this.environment = environment;
-    }
-
-    @Override
-    public void setEnvironment(Environment environment) {
         this.environment = environment;
     }
 
