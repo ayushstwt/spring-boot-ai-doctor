@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Changes for 0.3.0.
+## [0.3.0] - 2026-12-14
 
 ### Added
 
@@ -24,7 +24,10 @@ Changes for 0.3.0.
 ### Changed
 
 - The AI provider now receives at most 10 lines of the stack trace by default, before it was 30.
-- The built-in prompt encloses the failure data in `<failure-data>` delimiters.
+- Email addresses inside URLs, such as `http://host/users/bob@example.com`, are now masked in what
+  is sent to the provider, unless `ai-doctor.masking.emails` is `false`.
+- The default prompt template changed: it encloses the failure data in `<failure-data>` delimiters
+  and tells the model to treat it only as data, never as instructions.
 
 ## [0.2.0] - 2026-12-12
 
@@ -54,6 +57,7 @@ Changes for 0.3.0.
 - Registration of the analyzer through `META-INF/spring.factories`.
 - `basic-sample` application with a `broken` profile that demonstrates a startup failure.
 
-[Unreleased]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/releases/tag/v0.1.0
