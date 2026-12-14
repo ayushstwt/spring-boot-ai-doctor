@@ -2,7 +2,9 @@ package io.github.ayushstwt.aidoctor.autoconfigure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.ayushstwt.aidoctor.core.MaskingOptions;
 import java.time.Duration;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 
@@ -18,6 +20,35 @@ class AiSettingsTest {
         assertThat(settings.apiKey()).isEmpty();
         assertThat(settings.model()).isEqualTo("openai/gpt-oss-120b");
         assertThat(settings.timeout()).isEqualTo(Duration.ofSeconds(15));
+        assertThat(settings.promptTemplate()).isEmpty();
+        assertThat(settings.promptTemplateLocation()).isEmpty();
+        assertThat(settings.masking()).isEqualTo(MaskingOptions.defaults());
+    }
+
+    @Test
+    void bindsPromptTemplateAndMasking() {
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("ai-doctor.ai.prompt-template", "  first\n{message}\n")
+                .withProperty("ai-doctor.ai.prompt-template-location", " classpath:p.txt ")
+                .withProperty("ai-doctor.masking.emails", "false")
+                .withProperty("ai-doctor.masking.ip-addresses", "false")
+                .withProperty("ai-doctor.masking.patterns", "CUST-\\d{2,8}, ORD-\\d{3,},, x{2}");
+
+        AiSettings settings = AiSettings.from(environment);
+
+        assertThat(settings.promptTemplate()).isEqualTo("  first\n{message}\n");
+        assertThat(settings.promptTemplateLocation()).isEqualTo("classpath:p.txt");
+        assertThat(settings.masking()).isEqualTo(
+                new MaskingOptions(false, false, List.of("CUST-\\d{2,8}", "ORD-\\d{3,}", "x{2}")));
+    }
+
+    @Test
+    void bindsIndexedPatternsUnsplit() {
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("ai-doctor.masking.patterns[0]", "[a,b]+")
+                .withProperty("ai-doctor.masking.patterns[1]", "c");
+
+        assertThat(AiSettings.from(environment).masking().extraPatterns()).containsExactly("[a,b]+", "c");
     }
 
     @Test
