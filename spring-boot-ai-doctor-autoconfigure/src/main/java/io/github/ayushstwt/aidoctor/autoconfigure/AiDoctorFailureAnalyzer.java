@@ -31,8 +31,6 @@ public class AiDoctorFailureAnalyzer extends AbstractFailureAnalyzer<Throwable> 
 
     private static final Logger log = LoggerFactory.getLogger(AiDoctorFailureAnalyzer.class);
 
-    private final FailureReportFactory reportFactory = new FailureReportFactory();
-
     private final FailureReportFormatter formatter = new FailureReportFormatter();
 
     private final Environment environment;
@@ -59,8 +57,8 @@ public class AiDoctorFailureAnalyzer extends AbstractFailureAnalyzer<Throwable> 
     protected FailureAnalysis analyze(Throwable rootFailure, Throwable cause) {
         try {
             if (isEnabled()) {
-                FailureReport report = reportFactory.create(rootFailure);
-                log.warn("\n{}", formatter.format(report, explain(report)));
+                FailureReport report = createReport(rootFailure, StackTraceLimits.report(environment));
+                log.warn("\n{}", formatter.format(report, explain(rootFailure)));
             }
         }
         catch (Throwable ex) {
@@ -70,8 +68,12 @@ public class AiDoctorFailureAnalyzer extends AbstractFailureAnalyzer<Throwable> 
         return null;
     }
 
+    private static FailureReport createReport(Throwable failure, int maxStackLines) {
+        return new FailureReportFactory(maxStackLines).create(failure);
+    }
+
     /** Never throws, so that the report is logged whatever happens here. */
-    private Optional<String> explain(FailureReport report) {
+    private Optional<String> explain(Throwable failure) {
         try {
             // Without an environment there is no configuration, so AI stays off
             if (environment == null || !AiSettings.isEnabled(environment)) {
@@ -82,6 +84,8 @@ public class AiDoctorFailureAnalyzer extends AbstractFailureAnalyzer<Throwable> 
                 log.warn("AI Doctor: no AI explanation, ai-doctor.ai.api-key is not set");
                 return Optional.empty();
             }
+            // The provider gets its own report, with its own and usually shorter stack trace
+            FailureReport report = createReport(failure, StackTraceLimits.ai(environment));
             return explainerFactory.apply(settings).flatMap(
                     explainer -> new TimeLimitedAiExplainer(explainer, settings.timeout()).explain(report));
         }
