@@ -2,7 +2,7 @@
 
 A Spring Boot starter that helps you diagnose applications that fail to start.
 
-**Status:** v0.3.0 in development (0.3.0-SNAPSHOT). AI explanations are experimental.
+**Status:** v0.3.0. AI explanations are experimental.
 
 ## What it does
 
@@ -41,7 +41,7 @@ Then add the starter to your application:
 <dependency>
     <groupId>io.github.ayushstwt</groupId>
     <artifactId>spring-boot-ai-doctor-starter</artifactId>
-    <version>0.3.0-SNAPSHOT</version>
+    <version>0.3.0</version>
 </dependency>
 ```
 
@@ -108,6 +108,8 @@ same in your own template. This lowers the risk of prompt injection but does not
 > can contain host names, file paths, user names, SQL and data values.
 > Some values are masked first, but **masking is best effort and not a guarantee**. Do not turn
 > this on if such details must not leave your machine or your organisation.
+>
+> Masking applies **only to the AI prompt**. The report in your local log is **not masked**.
 
 **What is masked** before anything is sent:
 
@@ -191,7 +193,7 @@ From the repository root:
 
 ```bash
 ./mvnw clean package
-java -jar spring-boot-ai-doctor-samples/basic-sample/target/basic-sample-0.3.0-SNAPSHOT.jar --spring.profiles.active=broken
+java -jar spring-boot-ai-doctor-samples/basic-sample/target/basic-sample-0.3.0.jar --spring.profiles.active=broken
 ```
 
 On Windows, use `.\mvnw clean package`. Without the profile, the sample starts normally.
@@ -212,7 +214,7 @@ environment variable `AI_DOCTOR_LIVE_TESTS` is `true` and `GROQ_API_KEY` is set.
 | Version | Scope                                              | Status         |
 |---------|----------------------------------------------------|----------------|
 | v0.2.0  | AI explanations with Spring AI                     | Released       |
-| v0.3.0  | Better masking, custom prompts, stack trace limits | In development |
+| v0.3.0  | Better masking, custom prompts, stack trace limits | Released       |
 | v0.4.0  | Actuator endpoint                                  | Planned        |
 | v0.5.0  | Providers and caching                              | Planned        |
 | v1.0.0  | Documentation and Maven Central                    | Planned        |
