@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.sun.net.httpserver.HttpServer;
 import io.github.ayushstwt.aidoctor.core.FailureReport;
 import io.github.ayushstwt.aidoctor.core.FailureReportFactory;
+import io.github.ayushstwt.aidoctor.core.MaskingOptions;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -74,6 +75,17 @@ class OpenAiCompatibleAiExplainerTest {
         assertThat(requestBody.get())
                 .contains("\"model\":\"some-model\"", "\"max_completion_tokens\":2048", "password=****")
                 .doesNotContain("hidden-value", "temperature");
+    }
+
+    @Test
+    void sendsCustomPromptWithConfiguredMasking() {
+        response = completion("Do this.", "stop");
+        AiSettings defaults = settings();
+        AiSettings custom = new AiSettings(true, defaults.baseUrl(), API_KEY, "some-model", defaults.timeout(),
+                "Custom: {message}", null, new MaskingOptions(true, true, List.of("hidden-[a-z]+")));
+
+        assertThat(limited(custom)).contains("Do this.");
+        assertThat(requestBody.get()).contains("\"content\":\"Custom: password=****\"");
     }
 
     @Test

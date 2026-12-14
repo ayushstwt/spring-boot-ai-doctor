@@ -8,6 +8,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.util.List;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.model.ModelOptionsUtils;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.api.OpenAiApi;
@@ -37,12 +39,21 @@ class OpenAiCompatibleAiExplainer implements AiExplainer {
 
     static final String CUT_OFF = "\n[answer cut off at the length limit]";
 
-    private final PromptBuilder promptBuilder = new PromptBuilder();
+    private static final Logger log = LoggerFactory.getLogger(OpenAiCompatibleAiExplainer.class);
+
+    private final PromptBuilder promptBuilder;
 
     private final AiSettings settings;
 
     OpenAiCompatibleAiExplainer(AiSettings settings) {
         this.settings = settings;
+        this.promptBuilder = createPromptBuilder(settings);
+    }
+
+    static PromptBuilder createPromptBuilder(AiSettings settings) {
+        // Spring Boot no longer forwards java.util.logging once startup has failed, so the
+        // warnings of the core module would be lost without this
+        return new PromptBuilder(PromptTemplates.load(settings), settings.masking(), log::warn);
     }
 
     @Override
