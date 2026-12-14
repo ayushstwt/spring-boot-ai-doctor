@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Changes for 0.3.0.
+
+### Added
+
+- Masking of values without a key name (`for value [...]`, `value '...'`, `For input string: "..."`),
+  email addresses and IPv4 addresses.
+- Own masking patterns with `ai-doctor.masking.patterns`, guarded against runaway backtracking.
+- `ai-doctor.masking.emails` and `ai-doctor.masking.ip-addresses` to turn those rules off.
+- Custom prompt templates with `ai-doctor.ai.prompt-template` and
+  `ai-doctor.ai.prompt-template-location`.
+- `ai-doctor.max-stack-lines` for the logged report and `ai-doctor.ai.max-stack-lines` for the
+  provider.
+- `MaskingOptions`, and constructors of `SecretMasker` and `PromptBuilder` that accept it.
+
+### Changed
+
+- The AI provider now receives at most 10 lines of the stack trace by default, before it was 30.
+- The built-in prompt encloses the failure data in `<failure-data>` delimiters.
+
 ## [0.2.0] - 2026-12-12
 
 ### Added
