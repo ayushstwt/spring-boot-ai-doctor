@@ -3,6 +3,7 @@ package io.github.ayushstwt.aidoctor.autoconfigure;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.ayushstwt.aidoctor.core.AiExplainer;
+import io.github.ayushstwt.aidoctor.core.FailureReport;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -132,6 +133,48 @@ class AiDoctorFailureAnalyzerTest {
     }
 
     @Test
+    void sendsShorterStackTraceToExplainerThanItLogs(CapturedOutput output) {
+        List<FailureReport> sent = new ArrayList<>();
+
+        analyzer(aiEnabled(), capturing(sent)).analyze(withFrames(100));
+
+        assertThat(sent).singleElement()
+                .satisfies(report -> assertThat(report.trimmedStackTrace().lines()).hasSize(10));
+        assertThat(output).contains("... 72 more lines");
+    }
+
+    @Test
+    void appliesConfiguredStackLineLimits(CapturedOutput output) {
+        List<FailureReport> sent = new ArrayList<>();
+        MockEnvironment environment = aiEnabled()
+                .withProperty("ai-doctor.max-stack-lines", "5")
+                .withProperty("ai-doctor.ai.max-stack-lines", "3");
+
+        analyzer(environment, capturing(sent)).analyze(withFrames(100));
+
+        assertThat(sent).singleElement()
+                .satisfies(report -> assertThat(report.trimmedStackTrace().lines()).hasSize(3));
+        assertThat(output).contains("... 97 more lines").doesNotContain("method4(");
+    }
+
+    @Test
+    void fallsBackToDefaultStackLineLimits(CapturedOutput output) {
+        List<FailureReport> sent = new ArrayList<>();
+        MockEnvironment environment = aiEnabled()
+                .withProperty("ai-doctor.max-stack-lines", "-5")
+                .withProperty("ai-doctor.ai.max-stack-lines", "lots");
+
+        assertThat(analyzer(environment, capturing(sent)).analyze(withFrames(100))).isNull();
+
+        assertThat(sent).singleElement()
+                .satisfies(report -> assertThat(report.trimmedStackTrace().lines()).hasSize(10));
+        assertThat(output)
+                .contains(HEADER, "... 72 more lines")
+                .containsOnlyOnce("ai-doctor.max-stack-lines must be")
+                .containsOnlyOnce("ai-doctor.ai.max-stack-lines must be");
+    }
+
+    @Test
     void isRegisteredInSpringFactories() {
         ArgumentResolver resolver = ArgumentResolver.of(Environment.class, new MockEnvironment());
 
@@ -158,6 +201,23 @@ class AiDoctorFailureAnalyzerTest {
             requested.add(settings);
             return Optional.empty();
         });
+    }
+
+    private static AiExplainer capturing(List<FailureReport> sent) {
+        return report -> {
+            sent.add(report);
+            return Optional.of("answer");
+        };
+    }
+
+    private static Throwable withFrames(int count) {
+        StackTraceElement[] frames = new StackTraceElement[count];
+        for (int i = 0; i < count; i++) {
+            frames[i] = new StackTraceElement("example.Type", "method" + i, "Type.java", i + 1);
+        }
+        Throwable throwable = new IllegalStateException("boom");
+        throwable.setStackTrace(frames);
+        return throwable;
     }
 
     private List<FailureAnalyzer> load(ArgumentResolver resolver) {
