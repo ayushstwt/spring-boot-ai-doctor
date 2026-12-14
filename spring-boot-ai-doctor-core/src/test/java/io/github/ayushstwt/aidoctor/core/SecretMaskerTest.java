@@ -2,8 +2,11 @@ package io.github.ayushstwt.aidoctor.core;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -77,13 +80,108 @@ class SecretMaskerTest {
         "max_tokens=100 tokenizer=simple secretary=bob",
         "task-scheduler-configuration-failed-on-startup",
         "Connection to jdbc:postgresql://localhost:5432/app refused",
-        "Failed to reach http://host:8080/users/bob@example.com",
-        "Failed to reach http://host:8080?mail=bob@example.com",
         "\tat example.TokenService.create(TokenService.java:42)",
-        "org.example.InvalidPasswordException: password must not be empty"
+        "org.example.InvalidPasswordException: password must not be empty",
+        "Spring Boot 3.5.16 on Java 17.0.2 with Spring AI 1.1.8",
+        "Started in 2.345 seconds, build 10.0.26300, id 1.2.3.4.5",
+        "org.springframework.beans.factory.UnsatisfiedDependencyException",
+        "example.Outer$Inner@1a2b3c4d and java.lang.Object@5e9f23b4",
+        "Failed to convert value of type 'java.lang.String' to required type 'int' for property 'port'",
+        "Failed to convert from type [java.lang.String] to type [java.lang.Integer]",
+        "@org.springframework.beans.factory.annotation.Value(value=\"name\")",
+        "Failed to convert value \"${server.port}\" for value [${PORT}]",
+        "The value of the property must not be empty"
     })
     void leavesNormalTextUnchanged(String text) {
         assertThat(masker.mask(text)).isEqualTo(text);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+            Failed to convert for value [abc]; nested              | Failed to convert for value [****]; nested
+            for value [[a, b]] here                                | for value [****] here
+            Invalid value 'abc' for property 'x'                   | Invalid value '****' for property 'x'
+            Invalid value "two words".                             | Invalid value "****".
+            value 'it's here' rejected                             | value '****' rejected
+            Value: "abc"                                           | Value: "****"
+            value 'never closed, and more                          | value '****'
+            For input string: "abc"                                | For input string: "****"
+            For input string: "12a" under radix 16                 | For input string: "****" under radix 16
+            'tenminutes' is not a valid duration                   | '****' is not a valid duration
+            for value [jdbc:x://${host}/db]                        | for value [****]
+            """)
+    void masksValuesWithoutKeyName(String input, String expected) {
+        assertThat(masker.mask(input)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            mail bob@example.com failed                  | mail ****@**** failed
+            <first.last+tag@mail.example.co.uk>.         | <****@****>.
+            http://host:8080/users/bob@example.com       | http://host:8080/users/****@****
+            jdbc:postgresql://bob:pw@db.example.com/app  | jdbc:postgresql://****@db.example.com/app
+            connect to 10.0.0.12:5432 refused            | connect to ****:5432 refused
+            host/192.168.1.1.                            | host/****.
+            bind 255.255.255.255, 0.0.0.0                | bind ****, ****
+            """)
+    void masksEmailsAndIpAddresses(String input, String expected) {
+        assertThat(masker.mask(input)).isEqualTo(expected);
+    }
+
+    @Test
+    void keepsEmailsAndIpAddressesWhenTurnedOff() {
+        SecretMasker secretsOnly = new SecretMasker(new MaskingOptions(false, false, null));
+        String text = "bob@example.com at 10.0.0.1";
+
+        assertThat(secretsOnly.mask(text + " password=x")).isEqualTo(text + " password=****");
+    }
+
+    @Test
+    void masksMatchesOfExtraPatterns() {
+        SecretMasker custom = masker("CUST-\\d+", "(?i)acme", "x*");
+
+        assertThat(custom.mask("Acme order CUST-42 failed")).isEqualTo("**** order **** failed");
+    }
+
+    @Test
+    void skipsInvalidExtraPatternWithOneWarning() {
+        List<String> warnings = new ArrayList<>();
+        SecretMasker custom = new SecretMasker(
+                new MaskingOptions(true, true, List.of("(unclosed", "CUST-\\d+")), warnings::add);
+
+        assertThat(custom.mask("(unclosed CUST-1")).isEqualTo("(unclosed ****");
+        assertThat(custom.mask("CUST-2")).isEqualTo("****");
+        assertThat(warnings).singleElement().asString().contains("invalid masking pattern '(unclosed'");
+    }
+
+    @Test
+    void masksWholeValueWhenPatternBacktracksForTooLong() {
+        List<String> warnings = new ArrayList<>();
+        SecretMasker custom = new SecretMasker(
+                new MaskingOptions(true, true, List.of("(a|a)*\\1b")), warnings::add, Duration.ofMillis(50));
+        String text = "secret data " + "a".repeat(60);
+
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(10), () -> assertThat(custom.mask(text)).isEqualTo("****"));
+
+        assertThat(warnings).singleElement().asString().contains("too expensive");
+    }
+
+    @Test
+    void masksWholeValueWhenPatternOverflowsTheStack() {
+        SecretMasker custom = masker("(a|b)*c");
+
+        assertThat(custom.mask("ab".repeat(10_000))).isIn("****", "ab".repeat(10_000));
+    }
+
+    @Test
+    void removesTextThatExtraPatternsDoNotSearch() {
+        SecretMasker custom = masker("CUST-\\d+");
+        String text = "x ".repeat(SecretMasker.MAX_PATTERN_INPUT) + "CUST-1";
+
+        assertThat(custom.mask(text))
+                .hasSize(SecretMasker.MAX_PATTERN_INPUT + SecretMasker.TRUNCATED.length())
+                .endsWith(SecretMasker.TRUNCATED);
     }
 
     @Test
@@ -97,5 +195,27 @@ class SecretMaskerTest {
         String text = "a".repeat(200_000) + " password=" + "b,".repeat(50_000) + " ://" + ":".repeat(2_000);
 
         assertTimeout(Duration.ofSeconds(5), () -> masker.mask(text));
+    }
+
+    @Test
+    void staysFastOnLongInputForNewRules() {
+        String text = "value '".repeat(20_000) + "\n" + "a.".repeat(100_000) + "@" + "a.".repeat(100_000)
+                + "\n" + "1.".repeat(100_000) + "\n" + "For input string: \"".repeat(5_000);
+
+        assertTimeout(Duration.ofSeconds(5), () -> masker.mask(text));
+    }
+
+    @Test
+    void masksVeryLongUnnamedValues() {
+        String value = "a".repeat(100_000);
+
+        assertThat(masker.mask("value '" + value + "'")).isEqualTo("value '****'");
+        assertThat(masker.mask("value \"" + value + "\"")).isEqualTo("value \"****\"");
+        assertThat(masker.mask("value [" + value + "]")).isEqualTo("value [****]");
+        assertThat(masker.mask("For input string: \"" + value + "\"")).isEqualTo("For input string: \"****\"");
+    }
+
+    private static SecretMasker masker(String... patterns) {
+        return new SecretMasker(new MaskingOptions(true, true, List.of(patterns)));
     }
 }
