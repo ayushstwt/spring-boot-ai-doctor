@@ -2,7 +2,7 @@
 
 A Spring Boot starter that helps you diagnose applications that fail to start.
 
-**Status:** v0.4.0. AI explanations are experimental.
+**Status:** v0.5.0. AI explanations are experimental.
 
 ## What it does
 
@@ -44,7 +44,7 @@ Then add the starter to your application:
 <dependency>
     <groupId>io.github.ayushstwt</groupId>
     <artifactId>spring-boot-ai-doctor-starter</artifactId>
-    <version>0.4.0</version>
+    <version>0.5.0</version>
 </dependency>
 ```
 
@@ -181,15 +181,17 @@ whether an API key is needed. `ai-doctor.ai.base-url` and `ai-doctor.ai.model` a
 | Provider        | Default base URL                | Default model         | API key  |
 |-----------------|---------------------------------|-----------------------|----------|
 | `groq` (default)| `https://api.groq.com/openai`   | `openai/gpt-oss-120b` | required |
-| `openai`        | `https://api.openai.com`        | `gpt-6-luna`          | required |
+| `openai`        | `https://api.openai.com`        | none, you must set it | required |
 | `ollama`        | `http://localhost:11434`        | `llama3.2`            | not needed |
 | `custom`        | none, you must set both         | none, you must set both | required |
 
 - Groq is the tested provider, the others follow the same API but are **not tested against the
   real service** in this project's build.
-- **OpenAI:** the default model is the small, cost-saving one named on the OpenAI models page
-  when this was written. Models change often, so check the page and set `ai-doctor.ai.model` if
-  you want a specific one.
+- **OpenAI:** there is **no default model**, because OpenAI changes its models often. Pick one
+  from the [OpenAI models page](https://developers.openai.com/api/docs/models) that supports
+  Chat Completions and set `ai-doctor.ai.model`. Without it you get one warning,
+  `ai-doctor.ai.model is required for provider openai`, and no AI call. AI Doctor sends the
+  answer length limit as `max_completion_tokens`, so the model must accept it.
 - **Ollama:** run a local server and pull the model first (`ollama pull llama3.2`). Ollama
   documents `/v1/chat/completions` and ignores the API key, so none is needed. AI Doctor sends the
   limit on the answer length as `max_tokens` there, which Ollama documents. Nothing leaves your
@@ -262,7 +264,7 @@ A shortened response:
 
 ```json
 {
-  "libraryVersion": "0.4.0",
+  "libraryVersion": "0.5.0",
   "settings": {
     "ai-doctor.enabled": "true",
     "ai-doctor.ai.enabled": "false",
@@ -383,7 +385,7 @@ From the repository root:
 
 ```bash
 ./mvnw clean package
-java -jar spring-boot-ai-doctor-samples/basic-sample/target/basic-sample-0.4.0.jar --spring.profiles.active=broken
+java -jar spring-boot-ai-doctor-samples/basic-sample/target/basic-sample-0.5.0.jar --spring.profiles.active=broken
 ```
 
 On Windows, use `.\mvnw clean package`. Without the profile, the sample starts normally.
@@ -406,7 +408,7 @@ environment variable `AI_DOCTOR_LIVE_TESTS` is `true` and `GROQ_API_KEY` is set.
 | v0.2.0  | AI explanations with Spring AI                     | Released       |
 | v0.3.0  | Better masking, custom prompts, stack trace limits | Released       |
 | v0.4.0  | Actuator endpoint with runtime diagnostics         | Released       |
-| v0.5.0  | AI summary of the diagnostics, caching, providers  | In development |
+| v0.5.0  | AI summary of the diagnostics, caching, providers  | Released       |
 | v0.6.0  | Anthropic via an optional module, docs, Maven Central | Planned     |
 | v1.0.0  | Documentation and Maven Central                    | Planned        |
 
