@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-15
+
 ### Added
 
 - Optional AI summary of the diagnostics: `POST /actuator/aidoctor`. Off by default, it needs both
@@ -17,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   concurrent requests share one call.
 - Provider presets with `ai-doctor.ai.provider`: `groq` (default), `openai`, `ollama` and
   `custom`. A preset only supplies the default base URL and model. Ollama needs no API key.
+  `openai` has no default model, `ai-doctor.ai.model` is required (one warning and no AI call
+  without it), and `custom` requires both `ai-doctor.ai.base-url` and `ai-doctor.ai.model`.
 - `ai-doctor.ai.provider` in the settings shown by the `aidoctor` endpoint.
 - `TtlCache`, `RateLimiter`, `DiagnosticsPromptBuilder` and `AiSummary` in the core module, and
   `AiExplainer.complete(String)` for a prompt that is already built.
@@ -94,7 +98,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Registration of the analyzer through `META-INF/spring.factories`.
 - `basic-sample` application with a `broken` profile that demonstrates a startup failure.
 
-[Unreleased]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.1.0...v0.2.0
