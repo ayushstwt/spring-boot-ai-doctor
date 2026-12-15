@@ -1,5 +1,6 @@
 package io.github.ayushstwt.aidoctor.autoconfigure;
 
+import io.github.ayushstwt.aidoctor.core.AiSummary;
 import io.github.ayushstwt.aidoctor.core.BeanSummary;
 import io.github.ayushstwt.aidoctor.core.ConditionsSummary;
 import io.github.ayushstwt.aidoctor.core.ConditionsSummary.NegativeMatch;
@@ -14,6 +15,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.actuate.endpoint.annotation.Endpoint;
 import org.springframework.boot.actuate.endpoint.annotation.ReadOperation;
+import org.springframework.boot.actuate.endpoint.annotation.WriteOperation;
+import org.springframework.boot.actuate.endpoint.web.WebEndpointResponse;
 import org.springframework.boot.autoconfigure.condition.ConditionEvaluationReport;
 import org.springframework.boot.autoconfigure.condition.ConditionEvaluationReport.ConditionAndOutcome;
 import org.springframework.boot.autoconfigure.condition.ConditionEvaluationReport.ConditionAndOutcomes;
@@ -48,15 +51,28 @@ public class AiDoctorEndpoint {
 
     private final String libraryVersion;
 
+    private final AiSummaryService summaryService;
+
+    /** An endpoint without the AI summary, a POST answers that it is off. */
     public AiDoctorEndpoint(ApplicationContext context, int maxConditions) {
-        this(context, maxConditions, new SecretMasker(), version());
+        this(context, maxConditions, new SecretMasker(), version(), AiSummaryService.disabled());
+    }
+
+    AiDoctorEndpoint(ApplicationContext context, int maxConditions, AiSummaryService summaryService) {
+        this(context, maxConditions, new SecretMasker(), version(), summaryService);
     }
 
     AiDoctorEndpoint(ApplicationContext context, int maxConditions, SecretMasker masker, String libraryVersion) {
+        this(context, maxConditions, masker, libraryVersion, AiSummaryService.disabled());
+    }
+
+    AiDoctorEndpoint(ApplicationContext context, int maxConditions, SecretMasker masker, String libraryVersion,
+            AiSummaryService summaryService) {
         this.context = context;
         this.maxConditions = maxConditions;
         this.masker = masker;
         this.libraryVersion = libraryVersion;
+        this.summaryService = summaryService;
     }
 
     @ReadOperation
@@ -66,6 +82,20 @@ public class AiDoctorEndpoint {
         ConditionsSummary conditions = section("conditions", errors, ConditionsSummary.empty(), this::conditions);
         BeanSummary beans = section("beans", errors, BeanSummary.empty(), this::beans);
         return safeReport(settings, conditions, beans, errors);
+    }
+
+    /**
+     * {@code POST /actuator/aidoctor}: asks the AI provider for a short summary of
+     * {@link #diagnostics()}. It does something only if both {@code ai-doctor.ai.enabled} and
+     * {@code ai-doctor.actuator.ai-summary.enabled} are {@code true}, otherwise it answers
+     * {@code DISABLED}. The answer is cached and rate limited. HTTP 429 when rate limited, 200
+     * otherwise, the {@code status} field tells what happened.
+     */
+    @WriteOperation
+    public WebEndpointResponse<AiSummary> summarize() {
+        AiSummary summary = summaryService.summarize(this::diagnostics);
+        int status = summary.status() == AiSummary.Status.RATE_LIMITED ? 429 : 200;
+        return new WebEndpointResponse<>(summary, status);
     }
 
     private DiagnosticsReport safeReport(Map<String, String> settings, ConditionsSummary conditions,
@@ -92,7 +122,8 @@ public class AiDoctorEndpoint {
 
     private Map<String, String> settings() {
         Environment environment = context.getEnvironment();
-        AiSettings ai = AiSettings.from(environment);
+        // Without a warning, the unknown provider was reported when the application started
+        AiSettings ai = AiSettings.from(environment, false);
         Map<String, String> settings = new LinkedHashMap<>();
         settings.put("ai-doctor.enabled", environment.getProperty("ai-doctor.enabled", "true"));
         settings.put("ai-doctor.max-stack-lines", environment.getProperty(StackTraceLimits.REPORT_PROPERTY, "default"));
@@ -100,6 +131,7 @@ public class AiDoctorEndpoint {
         settings.put("ai-doctor.ai.enabled", String.valueOf(ai.enabled()));
         // Only whether they are set, never what they are
         settings.put("ai-doctor.ai.api-key", configured(!ai.apiKey().isEmpty()));
+        settings.put("ai-doctor.ai.provider", ai.provider().id());
         settings.put("ai-doctor.ai.model", ai.model());
         settings.put("ai-doctor.ai.timeout", ai.timeout().toString());
         settings.put("ai-doctor.ai.max-stack-lines", environment.getProperty(StackTraceLimits.AI_PROPERTY, "default"));
