@@ -31,10 +31,37 @@ class AiProviderTest {
 
     @Test
     void openAiPreset() {
-        AiSettings settings = AiSettings.from(env("ai-doctor.ai.provider", "openai"));
+        AiSettings settings = AiSettings.from(env("ai-doctor.ai.provider", "openai", "ai-doctor.ai.api-key", "k",
+                "ai-doctor.ai.model", "my-model"));
 
         assertThat(settings.baseUrl()).isEqualTo("https://api.openai.com");
-        assertThat(settings.model()).isEqualTo("gpt-6-luna");
+        assertThat(settings.model()).isEqualTo("my-model");
+        assertThat(settings.problem()).isEmpty();
+    }
+
+    @Test
+    void openAiHasNoDefaultModelAndSaysSo() {
+        AiSettings settings = AiSettings.from(env("ai-doctor.ai.provider", "openai", "ai-doctor.ai.api-key", "k"));
+
+        assertThat(settings.model()).isEmpty();
+        assertThat(settings.problem()).contains("ai-doctor.ai.model is required for provider openai");
+    }
+
+    @Test
+    void openAiWithoutModelGivesOneWarningAndNoCall(CapturedOutput output) {
+        java.util.concurrent.atomic.AtomicInteger built = new java.util.concurrent.atomic.AtomicInteger();
+        AiDoctorFailureAnalyzer analyzer = new AiDoctorFailureAnalyzer(
+                env("ai-doctor.ai.enabled", "true", "ai-doctor.ai.provider", "openai", "ai-doctor.ai.api-key", "k"),
+                settings -> {
+                    built.incrementAndGet();
+                    return java.util.Optional.empty();
+                });
+
+        analyzer.analyze(new IllegalStateException("boom"));
+
+        assertThat(built).hasValue(0);
+        assertThat(output.getAll().split("ai-doctor.ai.model is required for provider openai", -1)).hasSize(2);
+        assertThat(output.getAll()).doesNotContain("api.openai.com");
     }
 
     @Test
@@ -65,7 +92,8 @@ class AiProviderTest {
         AiSettings bare = AiSettings.from(env("ai-doctor.ai.provider", "custom", "ai-doctor.ai.api-key", "k"));
         assertThat(bare.baseUrl()).isEmpty();
         assertThat(bare.model()).isEmpty();
-        assertThat(bare.problem()).hasValueSatisfying(problem -> assertThat(problem).contains("base-url", "model"));
+        assertThat(bare.problem()).contains(
+                "ai-doctor.ai.base-url and ai-doctor.ai.model are required for provider custom");
 
         AiSettings complete = AiSettings.from(env("ai-doctor.ai.provider", "custom", "ai-doctor.ai.api-key", "k",
                 "ai-doctor.ai.base-url", "http://llm.internal", "ai-doctor.ai.model", "m"));
@@ -109,7 +137,7 @@ class AiProviderTest {
     @Test
     void otherProvidersStillNeedAnApiKey() {
         for (String provider : new String[] { "groq", "openai" }) {
-            assertThat(AiSettings.from(env("ai-doctor.ai.provider", provider)).problem())
+            assertThat(AiSettings.from(env("ai-doctor.ai.provider", provider, "ai-doctor.ai.model", "m")).problem())
                     .contains("ai-doctor.ai.api-key is not set");
         }
         assertThat(new AiSettings(true, null, "", null, Duration.ofSeconds(1)).effectiveApiKey()).isEmpty();

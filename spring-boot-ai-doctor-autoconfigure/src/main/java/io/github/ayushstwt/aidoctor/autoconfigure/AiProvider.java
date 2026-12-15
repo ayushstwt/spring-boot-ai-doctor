@@ -14,8 +14,11 @@ enum AiProvider {
 
     GROQ("groq", "https://api.groq.com/openai", "openai/gpt-oss-120b", true, true),
 
-    /** Default model checked against the OpenAI models page, see the README. */
-    OPENAI("openai", "https://api.openai.com", "gpt-6-luna", true, true),
+    /**
+     * No default model: OpenAI changes its models often and none could be confirmed to work with
+     * {@code max_completion_tokens}, so {@code ai-doctor.ai.model} must be set.
+     */
+    OPENAI("openai", "https://api.openai.com", "", true, true),
 
     /**
      * A local Ollama server. Its OpenAI-compatible API ignores the key, and it documents
