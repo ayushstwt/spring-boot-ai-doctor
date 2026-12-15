@@ -26,6 +26,7 @@ public class AiDoctorEndpointAutoConfiguration {
     @ConditionalOnMissingBean
     @ConditionalOnAvailableEndpoint
     public AiDoctorEndpoint aiDoctorEndpoint(ApplicationContext context) {
-        return new AiDoctorEndpoint(context, ActuatorLimits.maxConditions(context.getEnvironment()));
+        return new AiDoctorEndpoint(context, ActuatorLimits.maxConditions(context.getEnvironment()),
+                AiSummaryService.create(context.getEnvironment()));
     }
 }
