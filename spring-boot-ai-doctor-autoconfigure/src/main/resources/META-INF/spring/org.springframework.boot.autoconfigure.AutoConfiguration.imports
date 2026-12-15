@@ -1,1 +1,1 @@
-# TODO: list auto-configuration classes here, one fully qualified name per line.
+io.github.ayushstwt.aidoctor.autoconfigure.AiDoctorEndpointAutoConfiguration
