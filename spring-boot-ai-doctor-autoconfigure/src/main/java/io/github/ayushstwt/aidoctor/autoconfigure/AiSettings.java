@@ -107,8 +107,17 @@ record AiSettings(
      * Why AI cannot be used with these settings, or empty if it can. Never repeats a value.
      */
     java.util.Optional<String> problem() {
-        if (provider == AiProvider.CUSTOM && (baseUrl.isEmpty() || model.isEmpty())) {
-            return java.util.Optional.of(PREFIX + ".base-url and " + PREFIX + ".model must be set for provider custom");
+        // A preset without a default, such as custom without a base URL or openai without a model
+        List<String> missing = new java.util.ArrayList<>();
+        if (baseUrl.isEmpty()) {
+            missing.add(PREFIX + ".base-url");
+        }
+        if (model.isEmpty()) {
+            missing.add(PREFIX + ".model");
+        }
+        if (!missing.isEmpty()) {
+            return java.util.Optional.of(String.join(" and ", missing)
+                    + (missing.size() == 1 ? " is" : " are") + " required for provider " + provider.id());
         }
         if (provider.requiresApiKey() && apiKey.isEmpty()) {
             return java.util.Optional.of(PREFIX + ".api-key is not set");
