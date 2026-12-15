@@ -5,6 +5,7 @@ import io.github.ayushstwt.aidoctor.core.AiExplainer;
 import io.github.ayushstwt.aidoctor.core.FailureReport;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -36,7 +37,16 @@ class TimeLimitedAiExplainer implements AiExplainer {
 
     @Override
     public Optional<String> explain(FailureReport report) {
-        FutureTask<Optional<String>> task = new FutureTask<>(() -> delegate.explain(report));
+        return run(() -> delegate.explain(report));
+    }
+
+    @Override
+    public Optional<String> complete(String prompt) {
+        return run(() -> delegate.complete(prompt));
+    }
+
+    private Optional<String> run(Callable<Optional<String>> call) {
+        FutureTask<Optional<String>> task = new FutureTask<>(call);
         try {
             Thread thread = new Thread(task, "ai-doctor-explainer");
             // A call that ignores the interrupt must not keep the failed application alive
