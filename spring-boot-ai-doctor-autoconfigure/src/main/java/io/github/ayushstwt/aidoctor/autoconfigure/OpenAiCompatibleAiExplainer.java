@@ -58,7 +58,13 @@ class OpenAiCompatibleAiExplainer implements AiExplainer {
 
     @Override
     public Optional<String> explain(FailureReport report) {
-        ChatCompletion completion = createApi().chatCompletionEntity(createRequest(report)).getBody();
+        return complete(promptBuilder.build(report));
+    }
+
+    /** The prompt must already be masked. */
+    @Override
+    public Optional<String> complete(String prompt) {
+        ChatCompletion completion = createApi().chatCompletionEntity(createRequest(prompt)).getBody();
         if (completion == null || completion.choices() == null || completion.choices().isEmpty()) {
             return Optional.empty();
         }
@@ -77,18 +83,20 @@ class OpenAiCompatibleAiExplainer implements AiExplainer {
 
         return OpenAiApi.builder()
                 .baseUrl(settings.baseUrl())
-                .apiKey(settings.apiKey())
+                .apiKey(settings.effectiveApiKey())
                 .restClientBuilder(RestClient.builder().requestFactory(requestFactory))
                 .responseErrorHandler(new StatusOnlyErrorHandler())
                 .build();
     }
 
-    private ChatCompletionRequest createRequest(FailureReport report) {
-        ChatCompletionMessage message = new ChatCompletionMessage(
-                promptBuilder.build(report), ChatCompletionMessage.Role.USER);
+    private ChatCompletionRequest createRequest(String prompt) {
+        ChatCompletionMessage message = new ChatCompletionMessage(prompt, ChatCompletionMessage.Role.USER);
         // No temperature, some models accept only their own default
         ChatCompletionRequest request = new ChatCompletionRequest(List.of(message), settings.model(), (Double) null);
-        OpenAiChatOptions options = OpenAiChatOptions.builder().maxCompletionTokens(MAX_COMPLETION_TOKENS).build();
+        OpenAiChatOptions.Builder limit = OpenAiChatOptions.builder();
+        // Ollama documents max_tokens only
+        OpenAiChatOptions options = (settings.provider().usesMaxCompletionTokens()
+                ? limit.maxCompletionTokens(MAX_COMPLETION_TOKENS) : limit.maxTokens(MAX_COMPLETION_TOKENS)).build();
         return ModelOptionsUtils.merge(options, request, ChatCompletionRequest.class);
     }
 
