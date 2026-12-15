@@ -7,11 +7,11 @@
 
     <groupId>io.github.ayushstwt</groupId>
     <artifactId>spring-boot-ai-doctor-parent</artifactId>
-    <version>0.4.0</version>
+    <version>0.5.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>Spring Boot AI Doctor Parent</name>
-    <description>Spring Boot starter that reports why an application failed to start and can optionally explain it with an LLM, with best-effort secret masking and configurable prompts, plus an optional Actuator endpoint with runtime diagnostics</description>
+    <description>Spring Boot starter that reports why an application failed to start and can optionally explain it with an LLM, with best-effort secret masking and configurable prompts, plus an optional Actuator endpoint with runtime diagnostics and an optional, cached and rate-limited AI summary of them, and presets for Groq, OpenAI and Ollama</description>
     <url>https://github.com/ayushstwt/spring-boot-ai-doctor</url>
 
     <licenses>
