@@ -2,7 +2,7 @@
 
 A Spring Boot starter that helps you diagnose applications that fail to start.
 
-**Status:** v0.3.0. AI explanations are experimental.
+**Status:** v0.4.0. AI explanations are experimental.
 
 ## What it does
 
@@ -42,7 +42,7 @@ Then add the starter to your application:
 <dependency>
     <groupId>io.github.ayushstwt</groupId>
     <artifactId>spring-boot-ai-doctor-starter</artifactId>
-    <version>0.3.0</version>
+    <version>0.4.0</version>
 </dependency>
 ```
 
@@ -177,7 +177,7 @@ application. It is **deterministic: it never calls an AI** and sends nothing any
 > `management.server.port`. AI Doctor leaves secrets out of the report, but the list of
 > auto-configurations and bean packages still helps an attacker who can read it.
 
-**Enable it.** Actuator is optional, AI Doctor does not bring it along. Add
+**Enable it.** The endpoint is **not exposed by default**, as with every Actuator endpoint you must expose it yourself. Actuator is optional, AI Doctor does not bring it along. Add
 `spring-boot-starter-actuator` and a web starter to your application, then expose the endpoint:
 
 ```properties
@@ -221,7 +221,7 @@ A shortened response:
 
 ```json
 {
-  "libraryVersion": "0.4.0-SNAPSHOT",
+  "libraryVersion": "0.4.0",
   "settings": {
     "ai-doctor.enabled": "true",
     "ai-doctor.ai.enabled": "false",
@@ -276,7 +276,7 @@ From the repository root:
 
 ```bash
 ./mvnw clean package
-java -jar spring-boot-ai-doctor-samples/basic-sample/target/basic-sample-0.3.0.jar --spring.profiles.active=broken
+java -jar spring-boot-ai-doctor-samples/basic-sample/target/basic-sample-0.4.0.jar --spring.profiles.active=broken
 ```
 
 On Windows, use `.\mvnw clean package`. Without the profile, the sample starts normally.
@@ -298,7 +298,7 @@ environment variable `AI_DOCTOR_LIVE_TESTS` is `true` and `GROQ_API_KEY` is set.
 |---------|----------------------------------------------------|----------------|
 | v0.2.0  | AI explanations with Spring AI                     | Released       |
 | v0.3.0  | Better masking, custom prompts, stack trace limits | Released       |
-| v0.4.0  | Actuator endpoint with runtime diagnostics         | In development |
+| v0.4.0  | Actuator endpoint with runtime diagnostics         | Released       |
 | v0.5.0  | AI summary of the diagnostics, caching, providers  | Planned        |
 | v1.0.0  | Documentation and Maven Central                    | Planned        |
 
