@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Actuator endpoint `aidoctor` with deterministic runtime diagnostics: the safe `ai-doctor.*`
+  settings, auto-configuration match counts with a bounded list of negative matches, and bean
+  counts per package. It makes no AI call.
+- `ai-doctor.actuator.max-conditions` to set how many negative matches are listed, default 20.
+- `DiagnosticsReport`, `ConditionsSummary` and `BeanSummary` in the core module.
+- `spring-boot-actuator-autoconfigure` as an optional dependency. Applications without Actuator
+  are not affected.
+
+### Changed
+
+- Roadmap: AI summary of the diagnostics and caching move to v0.5.0.
+
 ## [0.3.0] - 2026-12-14
 
 ### Added

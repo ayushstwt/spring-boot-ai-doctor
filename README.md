@@ -14,6 +14,7 @@ anything is sent.
 
 - **AI is off by default.** Nothing is sent anywhere unless you turn it on.
 - **Startup failures only.** Errors that happen after the application has started are not captured.
+  The optional [Actuator endpoint](#actuator-endpoint) shows runtime diagnostics, without AI.
 - **It only observes.** Spring Boot's own failure analysis is still printed as usual.
 - **The logged report is not masked.** It repeats exception messages as they are, so check it for
   sensitive values before you share it. Masking applies only to what is sent to an AI provider.
@@ -62,8 +63,9 @@ Then add the starter to your application:
 | `ai-doctor.masking.emails`             | `true`                        | Mask email addresses in what is sent to the provider. |
 | `ai-doctor.masking.ip-addresses`       | `true`                        | Mask IPv4 addresses in what is sent to the provider. |
 | `ai-doctor.masking.patterns`           | none                          | Your own regular expressions to mask, see [Custom masking patterns](#custom-masking-patterns). |
+| `ai-doctor.actuator.max-conditions`    | `20`                          | Negative matches listed by the [Actuator endpoint](#actuator-endpoint), at least 1. |
 
-An invalid number of stack trace lines is replaced by the default, with a warning.
+An invalid number of stack trace lines or conditions is replaced by the default, with a warning.
 
 ### Custom masking patterns
 
@@ -163,6 +165,87 @@ The report is logged after the answer arrives, so a failing startup can take up 
 longer. If the call fails or takes too long, you get one warning and the report without an
 explanation. AI answers can be wrong, check them before you apply them.
 
+## Actuator endpoint
+
+AI Doctor can add an Actuator endpoint, `aidoctor`, that shows facts about the running
+application. It is **deterministic: it never calls an AI** and sends nothing anywhere.
+
+> **SECURITY**
+> Actuator endpoints reveal how your application is built and configured. **Secure them** (for
+> example with Spring Security) and **do not expose them to the public internet**. Expose only
+> the endpoints you need, and consider a separate management port with
+> `management.server.port`. AI Doctor leaves secrets out of the report, but the list of
+> auto-configurations and bean packages still helps an attacker who can read it.
+
+**Enable it.** Actuator is optional, AI Doctor does not bring it along. Add
+`spring-boot-starter-actuator` and a web starter to your application, then expose the endpoint:
+
+```properties
+management.endpoints.web.exposure.include=aidoctor
+# Optional: another path, /actuator/ai-doctor instead of /actuator/aidoctor
+management.endpoints.web.path-mapping.aidoctor=ai-doctor
+```
+
+Then call `GET /actuator/aidoctor`:
+
+```bash
+curl http://localhost:8080/actuator/aidoctor
+```
+
+```powershell
+Invoke-RestMethod http://localhost:8080/actuator/aidoctor
+```
+
+The endpoint exists only if Actuator is on the class path, it is exposed and enabled, and
+`ai-doctor.enabled` is not `false`. Without Actuator, nothing changes for your application.
+
+**What it shows:**
+
+- `libraryVersion`: the version of AI Doctor, `unknown` if it cannot be found.
+- `settings`: `ai-doctor.enabled`, the stack line limits, `ai-doctor.actuator.max-conditions`,
+  `ai-doctor.ai.enabled`, `model` and `timeout`, and the two `ai-doctor.masking` switches.
+- `conditions`: how many configuration classes matched and how many did not, and the first
+  `max-conditions` of those that did not, in name order, each with the reason it did not match.
+  A reason is cut to 200 characters. Bean methods are not counted, only configuration classes.
+- `beans`: the number of bean definitions, and the bean count of the 10 largest packages. A
+  package is its first two name parts, such as `org.springframework`.
+- `errors`: short notes about sections that could not be built, empty normally. The endpoint
+  does not fail with an error: such a section is left empty.
+
+**What it never shows:** the API key (only `configured: true` or `configured: false`), the
+base URL, prompt templates and their location (only whether one is set), and your masking
+patterns (only whether there are any). Every value also goes through the secret masking, as a
+second line of defense.
+
+A shortened response:
+
+```json
+{
+  "libraryVersion": "0.4.0-SNAPSHOT",
+  "settings": {
+    "ai-doctor.enabled": "true",
+    "ai-doctor.ai.enabled": "false",
+    "ai-doctor.ai.api-key": "configured: true",
+    "ai-doctor.ai.prompt-template": "configured: false"
+  },
+  "conditions": {
+    "positiveMatches": 77,
+    "negativeMatches": 277,
+    "negativeMatchSamples": [
+      {
+        "autoConfiguration": "org.springframework.boot.actuate.autoconfigure.amqp.RabbitHealthContributorAutoConfiguration",
+        "reason": "@ConditionalOnClass did not find required class 'org.springframework.amqp.rabbit.core.RabbitTemplate'"
+      }
+    ]
+  },
+  "beans": {
+    "totalBeans": 288,
+    "beansPerPackage": { "org.springframework": 267, "io.micrometer": 15 }
+  },
+  "errors": []
+}
+```
+
 ## Sample output
 
 From the sample application, with the stack trace shortened:
@@ -215,8 +298,8 @@ environment variable `AI_DOCTOR_LIVE_TESTS` is `true` and `GROQ_API_KEY` is set.
 |---------|----------------------------------------------------|----------------|
 | v0.2.0  | AI explanations with Spring AI                     | Released       |
 | v0.3.0  | Better masking, custom prompts, stack trace limits | Released       |
-| v0.4.0  | Actuator endpoint                                  | Planned        |
-| v0.5.0  | Providers and caching                              | Planned        |
+| v0.4.0  | Actuator endpoint with runtime diagnostics         | In development |
+| v0.5.0  | AI summary of the diagnostics, caching, providers  | Planned        |
 | v1.0.0  | Documentation and Maven Central                    | Planned        |
 
 ## License
