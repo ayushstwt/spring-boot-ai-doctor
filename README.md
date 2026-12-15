@@ -13,6 +13,8 @@ OpenAI-compatible client. Secrets and some personal data are masked on a best-ef
 anything is sent.
 
 - **AI is off by default.** Nothing is sent anywhere unless you turn it on.
+- **Providers.** Groq (default), OpenAI, Ollama or any OpenAI-compatible server, see
+  [Providers](#providers).
 - **Startup failures only.** Errors that happen after the application has started are not captured.
   The optional [Actuator endpoint](#actuator-endpoint) shows runtime diagnostics, without AI.
 - **It only observes.** Spring Boot's own failure analysis is still printed as usual.
@@ -53,9 +55,10 @@ Then add the starter to your application:
 | `ai-doctor.enabled`                    | `true`                        | Set to `false` to turn off the report and the AI call. |
 | `ai-doctor.max-stack-lines`            | `30`                          | Lines of the stack trace in the logged report, at least 2. |
 | `ai-doctor.ai.enabled`                 | `false`                       | Set to `true` to add an AI explanation. |
-| `ai-doctor.ai.api-key`                 | none                          | API key of the provider. Required when AI is on. |
-| `ai-doctor.ai.base-url`                | `https://api.groq.com/openai` | Base URL, without `/v1/chat/completions`. |
-| `ai-doctor.ai.model`                   | `openai/gpt-oss-120b`         | Model to ask. |
+| `ai-doctor.ai.api-key`                 | none                          | API key of the provider. Required when AI is on, except for `ollama`. |
+| `ai-doctor.ai.provider`                | `groq`                        | Preset: `groq`, `openai`, `ollama` or `custom`, see [Providers](#providers). An unknown value gives one warning and `groq`. |
+| `ai-doctor.ai.base-url`                | from the provider             | Base URL, without `/v1/chat/completions`. Always wins over the preset. |
+| `ai-doctor.ai.model`                   | from the provider             | Model to ask. Always wins over the preset. |
 | `ai-doctor.ai.timeout`                 | `15s`                         | Longest time to wait for the answer. |
 | `ai-doctor.ai.max-stack-lines`         | `10`                          | Lines of the stack trace sent to the provider, at least 2. |
 | `ai-doctor.ai.prompt-template`         | built-in prompt               | Your own prompt, see [Custom prompt](#custom-prompt). |
@@ -64,6 +67,10 @@ Then add the starter to your application:
 | `ai-doctor.masking.ip-addresses`       | `true`                        | Mask IPv4 addresses in what is sent to the provider. |
 | `ai-doctor.masking.patterns`           | none                          | Your own regular expressions to mask, see [Custom masking patterns](#custom-masking-patterns). |
 | `ai-doctor.actuator.max-conditions`    | `20`                          | Negative matches listed by the [Actuator endpoint](#actuator-endpoint), at least 1. |
+| `ai-doctor.actuator.ai-summary.enabled`| `false`                       | Turns on the [AI summary](#ai-summary-on-the-actuator-endpoint-experimental). Needs `ai-doctor.ai.enabled=true` as well. |
+| `ai-doctor.actuator.ai-summary.cache-ttl` | `10m`                      | How long an AI summary is reused. Must be above zero. |
+| `ai-doctor.actuator.ai-summary.min-interval` | `30s`                   | Least time between two calls to the provider. `0s` for none. |
+| `ai-doctor.actuator.ai-summary.max-per-hour` | `20`                    | Most calls to the provider in a rolling hour, at least 1. |
 
 An invalid number of stack trace lines or conditions is replaced by the default, with a warning.
 
@@ -165,10 +172,43 @@ The report is logged after the answer arrives, so a failing startup can take up 
 longer. If the call fails or takes too long, you get one warning and the report without an
 explanation. AI answers can be wrong, check them before you apply them.
 
+## Providers
+
+AI Doctor talks to every provider through the same OpenAI-compatible chat completions API of
+Spring AI. `ai-doctor.ai.provider` only picks the **default** base URL and model, and says
+whether an API key is needed. `ai-doctor.ai.base-url` and `ai-doctor.ai.model` always win.
+
+| Provider        | Default base URL                | Default model         | API key  |
+|-----------------|---------------------------------|-----------------------|----------|
+| `groq` (default)| `https://api.groq.com/openai`   | `openai/gpt-oss-120b` | required |
+| `openai`        | `https://api.openai.com`        | `gpt-6-luna`          | required |
+| `ollama`        | `http://localhost:11434`        | `llama3.2`            | not needed |
+| `custom`        | none, you must set both         | none, you must set both | required |
+
+- Groq is the tested provider, the others follow the same API but are **not tested against the
+  real service** in this project's build.
+- **OpenAI:** the default model is the small, cost-saving one named on the OpenAI models page
+  when this was written. Models change often, so check the page and set `ai-doctor.ai.model` if
+  you want a specific one.
+- **Ollama:** run a local server and pull the model first (`ollama pull llama3.2`). Ollama
+  documents `/v1/chat/completions` and ignores the API key, so none is needed. AI Doctor sends the
+  limit on the answer length as `max_tokens` there, which Ollama documents. Nothing leaves your
+  machine unless you point `base-url` somewhere else. Local models can be slow, raise
+  `ai-doctor.ai.timeout` if answers time out.
+- **custom:** any OpenAI-compatible server. Set `ai-doctor.ai.base-url`, `ai-doctor.ai.model`
+  and normally `ai-doctor.ai.api-key`. Without the first two you get one warning and no AI.
+
+```properties
+ai-doctor.ai.enabled=true
+ai-doctor.ai.provider=ollama
+ai-doctor.ai.model=qwen3:8b
+```
+
 ## Actuator endpoint
 
 AI Doctor can add an Actuator endpoint, `aidoctor`, that shows facts about the running
-application. It is **deterministic: it never calls an AI** and sends nothing anywhere.
+application. `GET` is **deterministic: it never calls an AI** and sends nothing anywhere. A
+`POST` can add an [AI summary](#ai-summary-on-the-actuator-endpoint-experimental), off by default.
 
 > **SECURITY**
 > Actuator endpoints reveal how your application is built and configured. **Secure them** (for
@@ -177,7 +217,8 @@ application. It is **deterministic: it never calls an AI** and sends nothing any
 > `management.server.port`. AI Doctor leaves secrets out of the report, but the list of
 > auto-configurations and bean packages still helps an attacker who can read it.
 
-**Enable it.** The endpoint is **not exposed by default**, as with every Actuator endpoint you must expose it yourself. Actuator is optional, AI Doctor does not bring it along. Add
+**Enable it.** The endpoint is **not exposed by default**, as with every Actuator endpoint you
+must expose it yourself. Actuator is optional, AI Doctor does not bring it along. Add
 `spring-boot-starter-actuator` and a web starter to your application, then expose the endpoint:
 
 ```properties
@@ -202,7 +243,7 @@ The endpoint exists only if Actuator is on the class path, it is exposed and ena
 **What it shows:**
 
 - `libraryVersion`: the version of AI Doctor, `unknown` if it cannot be found.
-- `settings`: `ai-doctor.enabled`, the stack line limits, `ai-doctor.actuator.max-conditions`,
+- `settings`: `ai-doctor.enabled`, the stack line limits, `ai-doctor.ai.provider`, `ai-doctor.actuator.max-conditions`,
   `ai-doctor.ai.enabled`, `model` and `timeout`, and the two `ai-doctor.masking` switches.
 - `conditions`: how many configuration classes matched and how many did not, and the first
   `max-conditions` of those that did not, in name order, each with the reason it did not match.
@@ -245,6 +286,72 @@ A shortened response:
   "errors": []
 }
 ```
+
+## AI summary on the Actuator endpoint (experimental)
+
+`POST /actuator/aidoctor` asks the AI provider for a short health summary of the same data that
+`GET` shows: a plain-language summary, likely misconfigurations and next steps. `GET` stays
+deterministic and never calls an AI. The summary is **off by default** and needs **both** flags:
+
+```properties
+ai-doctor.ai.enabled=true
+ai-doctor.ai.api-key=${GROQ_API_KEY}
+ai-doctor.actuator.ai-summary.enabled=true
+management.endpoints.web.exposure.include=aidoctor
+```
+
+Without both flags a `POST` only answers `{"status":"DISABLED", ...}` with a hint, and nothing is
+sent anywhere. To remove the `POST` altogether, set `management.endpoint.aidoctor.access=read-only`.
+
+```powershell
+Invoke-RestMethod -Method Post -ContentType "application/json" http://localhost:8080/actuator/aidoctor
+```
+
+In PowerShell, `-ContentType "application/json"` is needed: without it PowerShell sends a form content type
+and Actuator answers `415 Unsupported Media Type`. The request has no body.
+
+```bash
+curl -X POST http://localhost:8080/actuator/aidoctor
+```
+
+```json
+{
+  "status": "OK",
+  "text": "The application started normally ...",
+  "generatedAt": "2026-12-15T10:00:00Z",
+  "cached": false,
+  "message": null,
+  "retryAfterSeconds": null
+}
+```
+
+`status` is one of:
+
+| Status         | HTTP | Meaning |
+|----------------|------|---------|
+| `OK`           | 200  | There is a summary in `text`. `cached` tells if it was reused. |
+| `DISABLED`     | 200  | One of the two flags is not set, see `message`. |
+| `RATE_LIMITED` | 429  | Asked too often, try again after `retryAfterSeconds`. |
+| `UNAVAILABLE`  | 200  | No summary could be made: no API key, `spring-ai-openai` missing, a timeout, an error of the provider or an empty answer. `message` is short and never has the request, the key or the details of the error. Look at the log. |
+
+**Caching and rate limits.** One answer is kept for `cache-ttl` (10 minutes), and a request in
+that time gets it back with `cached: true`, at no cost. A new call to the provider is made only if
+`min-interval` (30 seconds) has passed since the last one, and at most `max-per-hour` (20) calls
+are made in any rolling hour. Requests that arrive while a call is running share its answer, so
+there is one call at a time. A failed call is **not cached**, but it still counts for the rate
+limits. The limits are per application instance, not shared between instances.
+
+> **PRIVACY WARNING**
+> The report data is **sent to the configured provider**: AI Doctor settings that are safe to
+> show, the names of auto-configurations that did not match with their reasons, and bean counts
+> per package. All of it is masked on a best-effort basis first, **which is not a guarantee**.
+> The API key and base URL are never part of it. The summary can be wrong, check it before you
+> act on it.
+
+> **SECURITY**
+> A `POST` that **spends money** at your provider must **never be public**. Secure Actuator
+> (for example with Spring Security, and note that CSRF protection applies to a `POST`), expose it
+> only on a management port that is not reachable from the internet, and keep `max-per-hour` low.
 
 ## Sample output
 
@@ -299,7 +406,8 @@ environment variable `AI_DOCTOR_LIVE_TESTS` is `true` and `GROQ_API_KEY` is set.
 | v0.2.0  | AI explanations with Spring AI                     | Released       |
 | v0.3.0  | Better masking, custom prompts, stack trace limits | Released       |
 | v0.4.0  | Actuator endpoint with runtime diagnostics         | Released       |
-| v0.5.0  | AI summary of the diagnostics, caching, providers  | Planned        |
+| v0.5.0  | AI summary of the diagnostics, caching, providers  | In development |
+| v0.6.0  | Anthropic via an optional module, docs, Maven Central | Planned     |
 | v1.0.0  | Documentation and Maven Central                    | Planned        |
 
 ## License

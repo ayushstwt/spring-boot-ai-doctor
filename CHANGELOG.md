@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Optional AI summary of the diagnostics: `POST /actuator/aidoctor`. Off by default, it needs both
+  `ai-doctor.ai.enabled=true` and `ai-doctor.actuator.ai-summary.enabled=true`. `GET` stays
+  deterministic and never calls an AI.
+- The summary is cached (`ai-doctor.actuator.ai-summary.cache-ttl`, default 10m), rate limited
+  (`min-interval`, default 30s, and `max-per-hour`, default 20, answered with HTTP 429) and
+  concurrent requests share one call.
+- Provider presets with `ai-doctor.ai.provider`: `groq` (default), `openai`, `ollama` and
+  `custom`. A preset only supplies the default base URL and model. Ollama needs no API key.
+- `ai-doctor.ai.provider` in the settings shown by the `aidoctor` endpoint.
+- `TtlCache`, `RateLimiter`, `DiagnosticsPromptBuilder` and `AiSummary` in the core module, and
+  `AiExplainer.complete(String)` for a prompt that is already built.
+
+### Changed
+
+- With the `ollama` provider the answer length limit is sent as `max_tokens`, which Ollama
+  documents, and not as `max_completion_tokens`.
+- The warning for a missing API key no longer appears for `ollama`. For `custom` without a base
+  URL or model there is one warning and no AI.
+
 ## [0.4.0] - 2026-12-15
 
 ### Added
