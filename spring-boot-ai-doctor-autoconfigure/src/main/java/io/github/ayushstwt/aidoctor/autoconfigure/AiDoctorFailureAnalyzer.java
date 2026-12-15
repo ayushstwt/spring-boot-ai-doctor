@@ -80,8 +80,9 @@ public class AiDoctorFailureAnalyzer extends AbstractFailureAnalyzer<Throwable> 
                 return Optional.empty();
             }
             AiSettings settings = AiSettings.from(environment);
-            if (settings.apiKey().isEmpty()) {
-                log.warn("AI Doctor: no AI explanation, ai-doctor.ai.api-key is not set");
+            Optional<String> problem = settings.problem();
+            if (problem.isPresent()) {
+                log.warn("AI Doctor: no AI explanation, {}", problem.get());
                 return Optional.empty();
             }
             // The provider gets its own report, with its own and usually shorter stack trace

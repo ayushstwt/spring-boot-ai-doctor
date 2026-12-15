@@ -89,6 +89,31 @@ class OpenAiCompatibleAiExplainerTest {
     }
 
     @Test
+    void ollamaSendsMaxTokensAndAPlaceholderKey() {
+        response = completion("Local answer.", "stop");
+        AiSettings ollama = new AiSettings(true, AiProvider.OLLAMA, settings().baseUrl(), "", null,
+                null, null, null, null);
+
+        assertThat(limited(ollama)).contains("Local answer.");
+        assertThat(requestPath.get()).isEqualTo("/openai/v1/chat/completions");
+        assertThat(authorization.get()).isEqualTo("Bearer " + AiSettings.PLACEHOLDER_API_KEY);
+        assertThat(requestBody.get()).contains("\"model\":\"llama3.2\"", "\"max_tokens\":2048")
+                .doesNotContain("max_completion_tokens");
+    }
+
+    @Test
+    void completeSendsThePromptAsItIs() {
+        response = completion("Summary.", "stop");
+        AiSettings settings = settings();
+
+        Optional<String> answer = new OpenAiCompatibleAiExplainer(settings)
+                .complete("Summarise <diagnostics-data>x</diagnostics-data>");
+
+        assertThat(answer).contains("Summary.");
+        assertThat(requestBody.get()).contains("\"content\":\"Summarise <diagnostics-data>x</diagnostics-data>\"");
+    }
+
+    @Test
     void marksAnswerThatWasCutOff() {
         response = completion("Do", "length");
 
