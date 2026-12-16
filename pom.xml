@@ -7,7 +7,7 @@
 
     <groupId>io.github.ayushstwt</groupId>
     <artifactId>spring-boot-ai-doctor-parent</artifactId>
-    <version>0.5.0</version>
+    <version>1.0.0-RC1</version>
     <packaging>pom</packaging>
 
     <name>Spring Boot AI Doctor Parent</name>
