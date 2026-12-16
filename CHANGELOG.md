@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0-RC1] - 2026-12-15
+
+### Added
+
+- First release published to Maven Central, as `io.github.ayushstwt:spring-boot-ai-doctor-starter`.
+  The modules are published with sources and javadoc jars; the samples are not published.
+
+No functional changes since 0.5.0.
+
 ## [0.5.0] - 2026-12-15
 
 ### Added
@@ -98,7 +107,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Registration of the analyzer through `META-INF/spring.factories`.
 - `basic-sample` application with a `broken` profile that demonstrates a startup failure.
 
-[Unreleased]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v1.0.0-RC1...HEAD
+[1.0.0-RC1]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.5.0...v1.0.0-RC1
 [0.5.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.2.0...v0.3.0

@@ -1,8 +1,10 @@
 # Spring Boot AI Doctor
 
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.ayushstwt/spring-boot-ai-doctor-starter)](https://central.sonatype.com/artifact/io.github.ayushstwt/spring-boot-ai-doctor-starter)
+
 A Spring Boot starter that helps you diagnose applications that fail to start.
 
-**Status:** v0.5.0. AI explanations are experimental.
+**Status:** v1.0.0-RC1, a release candidate. AI explanations are experimental.
 
 ## What it does
 
@@ -28,25 +30,18 @@ anything is sent.
 
 ## Installation
 
-AI Doctor is **not on Maven Central yet**. Install it into your local Maven repository first:
-
-```bash
-git clone https://github.com/ayushstwt/spring-boot-ai-doctor.git
-cd spring-boot-ai-doctor
-./mvnw install
-```
-
-On Windows, use `.\mvnw install`.
-
-Then add the starter to your application:
+AI Doctor is published to Maven Central. Add the starter to your application:
 
 ```xml
 <dependency>
     <groupId>io.github.ayushstwt</groupId>
     <artifactId>spring-boot-ai-doctor-starter</artifactId>
-    <version>0.5.0</version>
+    <version>1.0.0-RC1</version>
 </dependency>
 ```
+
+To build it from source instead, run `./mvnw install` (on Windows, `.\mvnw install`) and use the same
+dependency.
 
 ## Configuration
 
@@ -264,7 +259,7 @@ A shortened response:
 
 ```json
 {
-  "libraryVersion": "0.5.0",
+  "libraryVersion": "1.0.0-RC1",
   "settings": {
     "ai-doctor.enabled": "true",
     "ai-doctor.ai.enabled": "false",
@@ -385,7 +380,7 @@ From the repository root:
 
 ```bash
 ./mvnw clean package
-java -jar spring-boot-ai-doctor-samples/basic-sample/target/basic-sample-0.5.0.jar --spring.profiles.active=broken
+java -jar spring-boot-ai-doctor-samples/basic-sample/target/basic-sample-1.0.0-RC1.jar --spring.profiles.active=broken
 ```
 
 On Windows, use `.\mvnw clean package`. Without the profile, the sample starts normally.
@@ -409,8 +404,9 @@ environment variable `AI_DOCTOR_LIVE_TESTS` is `true` and `GROQ_API_KEY` is set.
 | v0.3.0  | Better masking, custom prompts, stack trace limits | Released       |
 | v0.4.0  | Actuator endpoint with runtime diagnostics         | Released       |
 | v0.5.0  | AI summary of the diagnostics, caching, providers  | Released       |
-| v0.6.0  | Anthropic via an optional module, docs, Maven Central | Planned     |
-| v1.0.0  | Documentation and Maven Central                    | Planned        |
+| v1.0.0-RC1 | Release candidate, first release on Maven Central | Released     |
+| v0.6.0  | Anthropic via an optional module, docs             | Planned        |
+| v1.0.0  | Stable release, after feedback on the release candidate | Planned   |
 
 ## License
 
