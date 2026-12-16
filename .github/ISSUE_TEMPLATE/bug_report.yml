@@ -1,0 +1,60 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **NEVER paste API keys, passwords, tokens or other secrets.** Check logs, stack traces and
+        configuration before you post them. The report AI Doctor writes to your log is not masked.
+
+        To report a security vulnerability, do not open an issue. See
+        [SECURITY.md](https://github.com/ayushstwt/spring-boot-ai-doctor/blob/main/SECURITY.md).
+  - type: input
+    id: library-version
+    attributes:
+      label: AI Doctor version
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: spring-boot-version
+    attributes:
+      label: Spring Boot version
+      placeholder: 3.5.16
+    validations:
+      required: true
+  - type: input
+    id: java-version
+    attributes:
+      label: Java version
+      placeholder: Temurin 21
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: A small example project or the relevant code and configuration.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Remove all secrets first.
+      render: text
+  - type: checkboxes
+    id: no-secrets
+    attributes:
+      label: Secrets
+      options:
+        - label: I checked that this issue contains no API keys or secrets
+          required: true
