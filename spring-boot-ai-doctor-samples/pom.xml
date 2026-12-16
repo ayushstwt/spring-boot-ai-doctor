@@ -7,7 +7,7 @@
     <parent>
         <groupId>io.github.ayushstwt</groupId>
         <artifactId>spring-boot-ai-doctor-parent</artifactId>
-        <version>1.0.0-RC1</version>
+        <version>1.0.0</version>
     </parent>
 
     <artifactId>spring-boot-ai-doctor-samples</artifactId>
