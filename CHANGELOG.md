@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-16
+
+First stable release, with the same functionality as 1.0.0-RC1.
+
 ## [1.0.0-RC1] - 2026-12-15
 
 ### Added
@@ -107,7 +111,8 @@ No functional changes since 0.5.0.
 - Registration of the analyzer through `META-INF/spring.factories`.
 - `basic-sample` application with a `broken` profile that demonstrates a startup failure.
 
-[Unreleased]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v1.0.0-RC1...HEAD
+[Unreleased]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v1.0.0-RC1...v1.0.0
 [1.0.0-RC1]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.5.0...v1.0.0-RC1
 [0.5.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ayushstwt/spring-boot-ai-doctor/compare/v0.3.0...v0.4.0

@@ -4,7 +4,7 @@
 
 A Spring Boot starter that helps you diagnose applications that fail to start.
 
-**Status:** v1.0.0-RC1, a release candidate. AI explanations are experimental.
+**Status:** v1.0.0, the first stable release. AI explanations are experimental.
 
 ## What it does
 
@@ -36,7 +36,7 @@ AI Doctor is published to Maven Central. Add the starter to your application:
 <dependency>
     <groupId>io.github.ayushstwt</groupId>
     <artifactId>spring-boot-ai-doctor-starter</artifactId>
-    <version>1.0.0-RC1</version>
+    <version>1.0.0</version>
 </dependency>
 ```
 
@@ -259,7 +259,7 @@ A shortened response:
 
 ```json
 {
-  "libraryVersion": "1.0.0-RC1",
+  "libraryVersion": "1.0.0",
   "settings": {
     "ai-doctor.enabled": "true",
     "ai-doctor.ai.enabled": "false",
@@ -380,7 +380,7 @@ From the repository root:
 
 ```bash
 ./mvnw clean package
-java -jar spring-boot-ai-doctor-samples/basic-sample/target/basic-sample-1.0.0-RC1.jar --spring.profiles.active=broken
+java -jar spring-boot-ai-doctor-samples/basic-sample/target/basic-sample-1.0.0.jar --spring.profiles.active=broken
 ```
 
 On Windows, use `.\mvnw clean package`. Without the profile, the sample starts normally.
@@ -405,8 +405,8 @@ environment variable `AI_DOCTOR_LIVE_TESTS` is `true` and `GROQ_API_KEY` is set.
 | v0.4.0  | Actuator endpoint with runtime diagnostics         | Released       |
 | v0.5.0  | AI summary of the diagnostics, caching, providers  | Released       |
 | v1.0.0-RC1 | Release candidate, first release on Maven Central | Released     |
-| v0.6.0  | Anthropic via an optional module, docs             | Planned        |
-| v1.0.0  | Stable release, after feedback on the release candidate | Planned   |
+| v1.0.0  | First stable release                               | Released       |
+| v1.1.0  | Anthropic via an optional module, docs             | Planned        |
 
 ## License
 
