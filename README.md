@@ -1,10 +1,14 @@
 # Spring Boot AI Doctor
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.ayushstwt/spring-boot-ai-doctor-starter)](https://central.sonatype.com/artifact/io.github.ayushstwt/spring-boot-ai-doctor-starter)
+[![CI](https://github.com/ayushstwt/spring-boot-ai-doctor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ayushstwt/spring-boot-ai-doctor/actions/workflows/ci.yml?query=branch%3Amain)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 A Spring Boot starter that helps you diagnose applications that fail to start.
 
 **Status:** v1.0.0, the first stable release. AI explanations are experimental.
+
+<!-- Demo GIF goes here -->
 
 ## What it does
 
@@ -407,6 +411,11 @@ environment variable `AI_DOCTOR_LIVE_TESTS` is `true` and `GROQ_API_KEY` is set.
 | v1.0.0-RC1 | Release candidate, first release on Maven Central | Released     |
 | v1.0.0  | First stable release                               | Released       |
 | v1.1.0  | Anthropic via an optional module, docs             | Planned        |
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security vulnerabilities privately, as described in
+[SECURITY.md](SECURITY.md).
 
 ## License
 
